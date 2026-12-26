@@ -94,7 +94,7 @@ export async function seedAll() {
     const cat = { id: newId(), name: categoryName, sortOrder: ci, active: true };
     db.categories.push(cat);
     for (const [name, description, price, emoji, featured] of items) {
-      db.items.push({ id: newId(), categoryId: cat.id, name, description, price, emoji, veg: true, available: true, featured });
+      db.items.push({ id: newId(), categoryId: cat.id, name, description, price, emoji: '', veg: true, available: true, featured });
     }
   });
   for (const [title, badge, description, code] of OFFERS) {

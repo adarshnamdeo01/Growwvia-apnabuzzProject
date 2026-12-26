@@ -1,0 +1,5 @@
+MONGODB_URI="mongodb+srv://adarshnamdeo304_db_user:Vsq8vzUJdtJp9VQn@growviasamples1apbz.egr9ta0.mongodb.net"
+MONGODB_DB="apnabuzz"
+JWT_SECRET="S/T9wT+UIOtijUb6BUPxgXRLDWsuyoBXE40E6W58OTm8Yb4Xt7DufTG6PCXbGqfd"
+ADMIN_EMAIL="owner@apnabuzz.cafe"
+ADMIN_PASSWORD="ApnaBuzz@123"

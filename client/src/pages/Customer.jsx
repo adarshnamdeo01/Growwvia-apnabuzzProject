@@ -10,6 +10,7 @@ import Logo from '../components/Logo.jsx';
 import Reveal from '../components/Reveal.jsx';
 import OffersStrip from '../components/OffersStrip.jsx';
 import ReserveForm from '../components/ReserveForm.jsx';
+import { HERO_FOOD_ITEMS, getFoodImage } from '../foodImages.js';
 
 const STEPS = [
   { key: 'pending', label: 'Order mil gaya', hint: 'Cafe ne order receive kar liya hai', icon: ReceiptText },
@@ -267,7 +268,7 @@ export default function Customer() {
               <div className="track-box">
                 <h3>Order details</h3>
                 {order.items.map((it, i) => (
-                  <div className="line" key={i}><span>{it.quantity} × {it.emoji} {it.name}</span><b>{money(it.price * it.quantity)}</b></div>
+                  <div className="line" key={i}><span>{it.quantity} × {it.name}</span><b>{money(it.price * it.quantity)}</b></div>
                 ))}
                 <div className="line total"><span>Total (counter par pay)</span><b>{money(order.total)}</b></div>
                 {order.instructions && <p className="muted">Note: {order.instructions}</p>}
@@ -325,8 +326,11 @@ export default function Customer() {
             </div>
             <div className="hero-deck" aria-hidden="true">
               <div className="deck-ring" />
-              {['🍛', '🥟', '🍔', '🥤'].map((e, i) => (
-                <motion.div key={i} className={`float-tile t${i + 1}`} animate={{ y: [0, -14, 0], rotate: [0, i % 2 ? 5 : -5, 0] }} transition={{ repeat: Infinity, duration: 3.4 + i * 0.5, delay: i * 0.2, ease: 'easeInOut' }}>{e}</motion.div>
+              {HERO_FOOD_ITEMS.slice(0, 4).map((item, i) => (
+                <motion.div key={item.name} className={`float-tile t${i + 1}`} animate={{ y: [0, -14, 0], rotate: [0, i % 2 ? 5 : -5, 0] }} transition={{ repeat: Infinity, duration: 3.4 + i * 0.5, delay: i * 0.2, ease: 'easeInOut' }}>
+                  <img src={item.image} alt="" loading="eager" />
+                  <span>{item.name}</span>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -378,7 +382,7 @@ export default function Customer() {
                     <Reveal key={item.id} delay={(i % 3) * 0.06} y={22}>
                       <motion.article className={`food-card ${qty ? 'in-cart' : ''}`} whileHover={{ y: -6, rotateX: 3, rotateY: -2 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
                         <div className="food-visual">
-                          <span className="food-emoji" aria-hidden="true">{item.emoji || '🍽️'}</span>
+                          <img className="food-photo" src={getFoodImage(item)} alt={item.name} loading="lazy" />
                           {item.featured && <span className="food-badge"><Sparkles size={12} /> Bestseller</span>}
                           <span className={`veg-mark ${item.veg ? 'veg' : 'nonveg'}`} title={item.veg ? 'Veg' : 'Non-veg'} />
                         </div>
@@ -486,7 +490,7 @@ export default function Customer() {
                       <AnimatePresence initial={false}>
                         {cart.map((line) => (
                           <motion.div key={line.itemId} className="cart-line" layout initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 60, height: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }} transition={{ duration: 0.24 }}>
-                            <span className="cart-emoji" aria-hidden="true">{line.emoji}</span>
+                            <img className="cart-photo" src={getFoodImage(line)} alt="" loading="lazy" />
                             <div className="cart-line-info">
                               <b>{line.name}</b>
                               <small>{money(line.price)} each</small>

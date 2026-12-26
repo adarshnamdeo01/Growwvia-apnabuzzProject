@@ -17,6 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const DIST_DIR = path.join(__dirname, '..', '..', 'client', 'dist');
 const SERVES_CLIENT = fs.existsSync(path.join(DIST_DIR, 'index.html'));
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const JWT_SECRET = process.env.JWT_SECRET || 'apnabuzz-dev-secret-change-me';
 if (!process.env.JWT_SECRET) console.warn('[warn] JWT_SECRET is not set. Using a development secret. Set it in server/.env before going live.');
 if (!isCloudConfigured()) console.log('[info] WhatsApp Cloud API is not configured. Admin panel will use wa.me links for customer messages.');
@@ -25,8 +26,8 @@ await load();
 if (await seedIfEmpty()) console.log('[info] First start: seeded ApnaBuzz cafe, 10 tables, menu and offers.');
 
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] } });
+const server = IS_VERCEL ? null : http.createServer(app);
+const io = IS_VERCEL ? null : new Server(server, { cors: { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] } });
 
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
@@ -68,7 +69,7 @@ function normalizePhone(raw) {
   return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
 }
 function emitCafe(event, payload) {
-  io.to('cafe').emit(event, payload);
+  if (io) io.to('cafe').emit(event, payload);
 }
 function sign(user) {
   return jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '12h' });
@@ -99,17 +100,19 @@ function logWhatsApp(order, entry) {
 }
 
 // ---------- socket.io ----------
-io.on('connection', (socket) => {
-  socket.on('join-cafe', (token) => {
-    try {
-      jwt.verify(String(token || ''), JWT_SECRET);
-      socket.join('cafe');
-    } catch { /* ignore bad token */ }
+if (io) {
+  io.on('connection', (socket) => {
+    socket.on('join-cafe', (token) => {
+      try {
+        jwt.verify(String(token || ''), JWT_SECRET);
+        socket.join('cafe');
+      } catch { /* ignore bad token */ }
+    });
+    socket.on('join-order', (trackingToken) => {
+      if (typeof trackingToken === 'string' && trackingToken.length >= 20) socket.join(`order:${trackingToken}`);
+    });
   });
-  socket.on('join-order', (trackingToken) => {
-    if (typeof trackingToken === 'string' && trackingToken.length >= 20) socket.join(`order:${trackingToken}`);
-  });
-});
+}
 
 // ---------- health ----------
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'ApnaBuzz API', time: new Date().toISOString(), whatsappCloud: isCloudConfigured() }));
@@ -288,7 +291,7 @@ app.patch('/api/admin/orders/:id/status', (req, res) => {
   order.statusHistory.push({ status: next, at: order.updatedAt });
   save();
   emitCafe('order-updated', order);
-  io.to(`order:${order.trackingToken}`).emit('order-updated', order);
+  if (io) io.to(`order:${order.trackingToken}`).emit('order-updated', order);
   res.json(order);
 
   // Automatic WhatsApp template when the order becomes ready and customer opted in.
@@ -609,7 +612,7 @@ app.delete('/api/admin/reservations/:id', (req, res) => {
 
 // ---------- static client (production build) ----------
 const distDir = DIST_DIR;
-if (SERVES_CLIENT) {
+if (SERVES_CLIENT && !IS_VERCEL) {
   app.use(express.static(distDir));
   app.get(/^\/(?!api\/|socket\.io\/).*/, (req, res) => res.sendFile(path.join(distDir, 'index.html')));
 } else {
@@ -622,7 +625,11 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 5000;
-server.listen(PORT, () => {
-  console.log(`ApnaBuzz API running on http://localhost:${PORT}`);
-  if (SERVES_CLIENT) console.log(`ApnaBuzz app: http://localhost:${PORT}/  ·  Admin: http://localhost:${PORT}/admin`);
-});
+if (!IS_VERCEL && server) {
+  server.listen(PORT, () => {
+    console.log(`ApnaBuzz API running on http://localhost:${PORT}`);
+    if (SERVES_CLIENT) console.log(`ApnaBuzz app: http://localhost:${PORT}/  ·  Admin: http://localhost:${PORT}/admin`);
+  });
+}
+
+export default app;

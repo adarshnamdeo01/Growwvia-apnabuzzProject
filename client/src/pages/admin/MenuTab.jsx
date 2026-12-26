@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { api, getApiError } from '../../api.js';
+import { getFoodImage } from '../../foodImages.js';
 
 const emptyItem = (categoryId = '') => ({
-  name: '', categoryId, price: '', emoji: '🍽️', description: '', veg: true, available: true, featured: false,
+  name: '', categoryId, price: '', emoji: '', description: '', veg: true, available: true, featured: false,
 });
 
 export default function MenuTab({ showToast }) {
@@ -113,7 +114,7 @@ export default function MenuTab({ showToast }) {
     if (it.price === '' || !Number.isFinite(Number(it.price)) || Number(it.price) < 0) return showToast('Sahi price likhein', 'warn');
     setSaving(true);
     const payload = {
-      name: it.name.trim(), categoryId: it.categoryId, price: Number(it.price), emoji: it.emoji || '🍽️',
+      name: it.name.trim(), categoryId: it.categoryId, price: Number(it.price), emoji: '',
       description: it.description, veg: it.veg, available: it.available, featured: it.featured,
     };
     try {
@@ -181,7 +182,7 @@ export default function MenuTab({ showToast }) {
         <div className="menu-rows">
           {visibleItems.map((item) => (
             <div className="menu-row" key={item.id}>
-              <span className="row-emoji" aria-hidden="true">{item.emoji}</span>
+              <img className="row-photo" src={getFoodImage(item)} alt={item.name} loading="lazy" />
               <div className="row-main">
                 <div className="row-title">
                   <b>{item.name}</b>
@@ -232,7 +233,6 @@ export default function MenuTab({ showToast }) {
               </div>
               <div className="field-row">
                 <div className="field grow"><label>Dish name</label><input value={modal.item.name} onChange={(e) => setField('name', e.target.value)} placeholder="e.g. Paneer Tikka Pizza" maxLength={80} /></div>
-                <div className="field emoji-field"><label>Emoji</label><input value={modal.item.emoji} onChange={(e) => setField('emoji', e.target.value)} maxLength={8} /></div>
               </div>
               <div className="field-row">
                 <div className="field"><label>Category</label>

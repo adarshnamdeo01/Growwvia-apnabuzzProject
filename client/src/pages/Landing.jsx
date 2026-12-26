@@ -7,6 +7,7 @@ import Logo from '../components/Logo.jsx';
 import Reveal from '../components/Reveal.jsx';
 import OffersStrip from '../components/OffersStrip.jsx';
 import ReserveForm from '../components/ReserveForm.jsx';
+import { HERO_FOOD_ITEMS } from '../foodImages.js';
 
 const STEPS = [
   { icon: QrCode, title: 'Scan ya NFC tap', text: 'Table par rakha QR scan karein ya NFC card tap karein. Table number auto detect ho jata hai.' },
@@ -71,14 +72,15 @@ export default function Landing() {
             </div>
             <div className="hero-deck" aria-hidden="true">
               <div className="deck-ring" />
-              {['🍛', '🍔', '🥟', '🥤', '🍟', '🍫'].map((e, i) => (
+              {HERO_FOOD_ITEMS.map((item, i) => (
                 <motion.div
                   key={i}
                   className={`float-tile t${i + 1}`}
                   animate={{ y: [0, -16, 0], rotate: [0, i % 2 ? 5 : -5, 0] }}
                   transition={{ repeat: Infinity, duration: 3.6 + i * 0.45, delay: i * 0.22, ease: 'easeInOut' }}
                 >
-                  {e}
+                  <img src={item.image} alt="" loading="eager" />
+                  <span>{item.name}</span>
                 </motion.div>
               ))}
             </div>

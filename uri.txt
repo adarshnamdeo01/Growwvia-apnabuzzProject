@@ -1,0 +1,1 @@
+mongodb+srv://adarshnamdeo304_db_user:Vsq8vzUJdtJp9VQn@growviasamples1apbz.egr9ta0.mongodb.net

@@ -172,7 +172,7 @@ export default function OrdersTab({ socket, showToast }) {
 
                 <div className="order-items">
                   {o.items.map((it, i) => (
-                    <div className="line" key={i}><span>{it.quantity} × {it.emoji} {it.name}</span><b>{money(it.price * it.quantity)}</b></div>
+                    <div className="line" key={i}><span>{it.quantity} × {it.name}</span><b>{money(it.price * it.quantity)}</b></div>
                   ))}
                 </div>
                 {o.instructions && <p className="order-note">📝 {o.instructions}</p>}

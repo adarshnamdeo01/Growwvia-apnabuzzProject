@@ -64,6 +64,24 @@ All application data is stored in MongoDB. The browser's `localStorage` only sto
 
 On the first MongoDB start, the server automatically migrates existing `server/data/db.json` data into MongoDB. Future changes are saved to MongoDB. For a hosted database, replace `MONGODB_URI` with the provider connection string.
 
+### Vercel services deployment
+The repository includes `vercel.json` for two Vercel services:
+
+- `client`: Vite frontend, public at `/`
+- `server`: Express API, public through `/api/*` and `/socket.io/*`
+
+Configure these variables on the `server` service in Vercel:
+
+```text
+MONGODB_URI=<MongoDB Atlas or hosted MongoDB connection string>
+MONGODB_DB=apnabuzz
+JWT_SECRET=<long random secret>
+ADMIN_EMAIL=<admin email>
+ADMIN_PASSWORD=<admin password>
+```
+
+Do not set `MONGODB_URI` to `mongodb://127.0.0.1:27017` on Vercel; that address refers to the Vercel runtime, not your computer.
+
 ### Developer mode (live reload)
 ```bash
 npm run dev:server     # API on :5000
