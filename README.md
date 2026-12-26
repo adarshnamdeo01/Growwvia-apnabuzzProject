@@ -48,6 +48,22 @@ npm run build     # builds the customer + admin pages into client/dist (already 
 npm start         # starts the app on http://localhost:5000
 ```
 
+### MongoDB setup
+All application data is stored in MongoDB. The browser's `localStorage` only stores the admin token and customer UI details.
+
+1. Install and run MongoDB Community Server locally on Windows.
+2. Copy `server/.env.example` to `server/.env` and keep:
+   ```text
+   MONGODB_URI=mongodb://127.0.0.1:27017
+   MONGODB_DB=apnabuzz
+   ```
+3. Start the app:
+   ```bash
+   npm start
+   ```
+
+On the first MongoDB start, the server automatically migrates existing `server/data/db.json` data into MongoDB. Future changes are saved to MongoDB. For a hosted database, replace `MONGODB_URI` with the provider connection string.
+
 ### Developer mode (live reload)
 ```bash
 npm run dev:server     # API on :5000

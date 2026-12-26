@@ -1,6 +1,11 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { data, resetDB, saveNow, newId, load } from './store.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 export const CAFE = {
   name: 'ApnaBuzz',
@@ -64,7 +69,7 @@ const OFFERS = [
   ['Student Special', '10% OFF', 'Show your student ID and save 10% on the full menu.', 'STUDENT10'],
 ];
 
-export function seedAll() {
+export async function seedAll() {
   const db = resetDB();
   db.cafe = { id: newId(), ...CAFE };
   db.users.push({
@@ -95,22 +100,23 @@ export function seedAll() {
   for (const [title, badge, description, code] of OFFERS) {
     db.offers.push({ id: newId(), title, badge, description, code, active: true, createdAt: new Date().toISOString() });
   }
-  saveNow();
+  await saveNow();
   return db;
 }
 
-export function seedIfEmpty() {
+export async function seedIfEmpty() {
   const db = data();
   if (db.cafe && db.users.length > 0) return false;
-  seedAll();
+  await seedAll();
   return true;
 }
 
 // Allow `npm run seed` from the terminal.
 if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('seed.js')) {
-  load();
-  const db = seedAll();
-  console.log('ApnaBuzz data reset.');
-  console.log(`Admin login: ${db.users[0].email} / ${process.env.ADMIN_PASSWORD || 'ApnaBuzz@123'}`);
-  console.log(`Seeded ${db.tables.length} tables, ${db.items.length} menu items, ${db.offers.length} offers.`);
+  await load();
+  const db = await seedAll();
+  console.log('[mongo] ApnaBuzz data reset.');
+  console.log(`[mongo] Admin login: ${db.users[0].email} / ${process.env.ADMIN_PASSWORD || 'ApnaBuzz@123'}`);
+  console.log(`[mongo] Seeded ${db.tables.length} tables, ${db.items.length} menu items, ${db.offers.length} offers.`);
+  process.exit(0);
 }

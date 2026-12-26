@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -14,14 +14,15 @@ import { seedIfEmpty, CAFE } from './seed.js';
 import { buildMessage, waLink, isCloudConfigured, sendReadyTemplate } from './whatsapp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const DIST_DIR = path.join(__dirname, '..', '..', 'client', 'dist');
 const SERVES_CLIENT = fs.existsSync(path.join(DIST_DIR, 'index.html'));
 const JWT_SECRET = process.env.JWT_SECRET || 'apnabuzz-dev-secret-change-me';
 if (!process.env.JWT_SECRET) console.warn('[warn] JWT_SECRET is not set. Using a development secret. Set it in server/.env before going live.');
 if (!isCloudConfigured()) console.log('[info] WhatsApp Cloud API is not configured. Admin panel will use wa.me links for customer messages.');
 
-load();
-if (seedIfEmpty()) console.log('[info] First start: seeded ApnaBuzz cafe, 10 tables, menu and offers.');
+await load();
+if (await seedIfEmpty()) console.log('[info] First start: seeded ApnaBuzz cafe, 10 tables, menu and offers.');
 
 const app = express();
 const server = http.createServer(app);

@@ -1,17 +1,22 @@
-// Tiny JSON-file database. No external database is needed for a single cafe.
-// Data is stored in server/data/db.json and saved after every change.
+// MongoDB-backed application database.
+// Local development can use Docker; hosted deployments use MONGODB_URI.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { MongoClient } from 'mongodb';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const DATA_FILE = path.join(DATA_DIR, 'db.json');
+const LEGACY_DATA_FILE = path.join(__dirname, '..', 'data', 'db.json');
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+const MONGODB_DB = process.env.MONGODB_DB || 'apnabuzz';
+const STATE_ID = 'main';
 
 const COLLECTIONS = ['users', 'tables', 'categories', 'items', 'offers', 'orders', 'reservations'];
 let db = null;
 let timer = null;
+let client = null;
+let stateCollection = null;
 
 function emptyDB() {
   const base = { cafe: null, counters: {} };
@@ -19,15 +24,36 @@ function emptyDB() {
   return base;
 }
 
-export function load() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+export async function connect() {
+  if (stateCollection) return stateCollection;
+  client = new MongoClient(MONGODB_URI);
+  await client.connect();
+  stateCollection = client.db(MONGODB_DB).collection('app_state');
+  return stateCollection;
+}
+
+export async function close() {
+  if (client) await client.close();
+  client = null;
+  stateCollection = null;
+}
+
+export async function load() {
+  const collection = await connect();
   db = emptyDB();
-  if (fs.existsSync(DATA_FILE)) {
+  const stored = await collection.findOne({ _id: STATE_ID });
+  if (stored) {
+    for (const key of Object.keys(db)) {
+      if (stored[key] !== undefined) db[key] = stored[key];
+    }
+  } else if (fs.existsSync(LEGACY_DATA_FILE)) {
     try {
-      const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      const parsed = JSON.parse(fs.readFileSync(LEGACY_DATA_FILE, 'utf8'));
       for (const key of Object.keys(db)) if (parsed[key] !== undefined) db[key] = parsed[key];
+      await saveNow();
+      console.log('[mongo] Migrated existing server/data/db.json into MongoDB.');
     } catch (e) {
-      console.error('Could not read db.json, starting with empty data:', e.message);
+      console.error('Could not migrate legacy db.json:', e.message);
     }
   }
   return db;
@@ -39,28 +65,31 @@ export function resetDB() {
 }
 
 export function data() {
-  if (!db) load();
+  if (!db) throw new Error('Database not initialized. Call load() before starting the server.');
   return db;
 }
 
-function writeNow() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DATA_FILE);
+export async function writeNow() {
+  if (!db) throw new Error('Database not initialized.');
+  const collection = await connect();
+  await collection.updateOne(
+    { _id: STATE_ID },
+    { $set: { ...db, updatedAt: new Date().toISOString() } },
+    { upsert: true }
+  );
 }
 
 export function save() {
   if (!db) return;
   clearTimeout(timer);
   timer = setTimeout(() => {
-    try { writeNow(); } catch (e) { console.error('Save failed:', e.message); }
+    writeNow().catch((e) => console.error('[mongo] Save failed:', e.message));
   }, 40);
 }
 
-export function saveNow() {
+export async function saveNow() {
   clearTimeout(timer);
-  writeNow();
+  await writeNow();
 }
 
 export const newId = () => randomUUID().replace(/-/g, '').slice(0, 24);
