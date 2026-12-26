@@ -1,0 +1,14 @@
+{
+  "name": "apnabuzz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ApnaBuzz cafe - QR/NFC table ordering, reservations, live admin panel and WhatsApp order updates",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "node server/src/server.js",
+    "seed": "npm run seed --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client"
+  }
+}
